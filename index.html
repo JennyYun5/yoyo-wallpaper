@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f7c9d4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>YOYO 鼻尖蹦蹦</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#f9d3dc;
+    font-family:-apple-system,"HarmonyOS Sans SC","PingFang SC",sans-serif;
+    touch-action:manipulation;user-select:none}
+  #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:max(100vw,75vh);height:max(133.334vw,100vh);
+    background:url("base.jpg") center/100% 100% no-repeat;
+    overflow:hidden}
+  /* 呼吸光晕 */
+  #glow{position:absolute;left:52%;top:58%;width:150%;aspect-ratio:1;
+    transform:translate(-50%,-50%);pointer-events:none;
+    background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,232,240,.25) 32%,rgba(255,220,232,0) 62%);
+    animation:breathe 5.5s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}
+    50%{opacity:.85;transform:translate(-50%,-50%) scale(1.07)}}
+
+  /* 鼻尖上的 YOYO */
+  #yoyoWrap{position:absolute;left:46.85%;bottom:37.5%;width:10.37%;height:14.58%;
+    transform-origin:50% 100%;animation:hop 1.7s cubic-bezier(.4,0,.5,1) infinite}
+  #yoyoWrap img{width:100%;height:100%;display:block;
+    filter:drop-shadow(0 0 7px rgba(255,255,255,.85)) drop-shadow(0 2px 3px rgba(150,80,95,.20))}
+  @keyframes hop{
+    0%   {transform:translateY(0) scale(1,1)}
+    8%   {transform:translateY(0) scale(1.05,.94)}
+    22%  {transform:translateY(-15%) scale(.97,1.05)}
+    38%  {transform:translateY(-20%) scale(1.01,1)}
+    54%  {transform:translateY(-15%) scale(1,1.02)}
+    72%  {transform:translateY(0) scale(1.06,.93)}
+    82%  {transform:translateY(0) scale(.99,1.01)}
+    100% {transform:translateY(0) scale(1,1)}
+  }
+  /* 脚下小影子 */
+  #shadow{position:absolute;left:46.85%;bottom:37.2%;width:8.2%;height:1.1%;
+    transform:translateX(2.6%);border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(160,95,110,.30) 0%,rgba(160,95,110,0) 70%);
+    animation:sh 1.7s cubic-bezier(.4,0,.5,1) infinite;pointer-events:none}
+  @keyframes sh{0%,72%,100%{opacity:.85;transform:translateX(2.6%) scale(1)}
+    38%{opacity:.3;transform:translateX(2.6%) scale(.55)}}
+
+  /* 粒子层 */
+  #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .p{position:absolute;opacity:0;will-change:transform,opacity}
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate3d(0,10px,0) scale(.6) rotate(0deg)}
+    15%{opacity:.9}
+    80%{opacity:.55}
+    100%{opacity:0;transform:translate3d(var(--dx,0px),-70vh,0) scale(1) rotate(var(--rot,120deg))}
+  }
+  @keyframes fallDown{
+    0%{opacity:0;transform:translate3d(0,-8vh,0) rotate(0deg)}
+    12%{opacity:.75}
+    85%{opacity:.4}
+    100%{opacity:0;transform:translate3d(var(--dx,20px),105vh,0) rotate(var(--rot,180deg))}
+  }
+  .heart{position:absolute;font-size:18px;pointer-events:none;will-change:transform,opacity}
+  @keyframes pop{
+    0%{opacity:0;transform:translate(0,0) scale(.3)}
+    20%{opacity:1;transform:translate(var(--tx,.0px),-14px) scale(1.1)}
+    100%{opacity:0;transform:translate(calc(var(--tx,0px)*2),-120px) scale(.85)}
+  }
+  /* 点击高跳 */
+  #yoyoWrap.tap{animation:tapJump .85s cubic-bezier(.3,0,.4,1) 1}
+  @keyframes tapJump{
+    0%{transform:translateY(0) scale(1.1,.88)}
+    35%{transform:translateY(-46%) scale(.92,1.1) rotate(-5deg)}
+    60%{transform:translateY(-54%) scale(1,1) rotate(5deg)}
+    80%{transform:translateY(0) scale(1.12,.86)}
+    100%{transform:translateY(0) scale(1,1)}
+  }
+  #hint{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:12px;
+    color:rgba(120,70,85,.55);letter-spacing:2px;animation:fadeHint 6s ease forwards}
+  @keyframes fadeHint{0%,60%{opacity:.9}100%{opacity:0}}
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="glow"></div>
+    <div id="shadow"></div>
+    <div id="yoyoWrap"><img src="sprite.png" alt="YOYO"></div>
+    <div id="fx"></div>
+    <div id="hint">点点鼻尖上的 YOYO</div>
+  </div>
+<script>
+(function(){
+  var stage=document.getElementById('stage'), fx=document.getElementById('fx');
+  var yoyo=document.getElementById('yoyoWrap');
+  var emojis=['✦','✧','♥','❀','·'];
+  var colors=['#ffd6e2','#ffe9a8','#c9f0e0','#ffffff','#ffc2d4'];
+
+  function spawn(kind){
+    var d=document.createElement('div');
+    if(kind==='heart'){
+      d.className='heart';
+      d.textContent=['💗','💕','💖','✨'][Math.floor(Math.random()*4)];
+      d.style.left=(40+Math.random()*20)+'%';
+      d.style.top=(46+Math.random()*12)+'%';
+      d.style.setProperty('--tx',(Math.random()*120-60)+'px');
+      d.style.animation='pop 1.5s ease-out forwards';
+    }else{
+      d.className='p';
+      d.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      d.style.color=colors[Math.floor(Math.random()*colors.length)];
+      d.style.fontSize=(10+Math.random()*14)+'px';
+      d.style.left=(Math.random()*100)+'%';
+      if(kind==='fall'){
+        d.style.top='0';
+        d.style.setProperty('--dx',(Math.random()*60-30)+'px');
+        d.style.setProperty('--rot',(Math.random()*360)+'deg');
+        d.style.animation='fallDown '+(9+Math.random()*8)+'s linear forwards';
+      }else{
+        d.style.top=(60+Math.random()*40)+'%';
+        d.style.setProperty('--dx',(Math.random()*60-30)+'px');
+        d.style.setProperty('--rot',(Math.random()*360)+'deg');
+        d.style.animation='floatUp '+(7+Math.random()*7)+'s linear forwards';
+      }
+    }
+    fx.appendChild(d);
+    setTimeout(function(){d.remove();}, 18000);
+  }
+
+  // 常驻氛围粒子
+  setInterval(function(){ if(fx.childElementCount<26) spawn(Math.random()<.5?'fall':'rise'); }, 700);
+
+  // 点击互动
+  function tap(e){
+    yoyo.classList.remove('tap');
+    void yoyo.offsetWidth;
+    yoyo.classList.add('tap');
+    for(var i=0;i<5;i++) setTimeout(function(){spawn('heart');}, i*90);
+    setTimeout(function(){ yoyo.classList.remove('tap'); }, 900);
+  }
+  document.body.addEventListener('pointerdown', tap, {passive:true});
+
+  // 防止双击缩放/长按菜单
+  document.addEventListener('gesturestart', function(e){e.preventDefault();});
+})();
+</script>
+</body>
+</html>

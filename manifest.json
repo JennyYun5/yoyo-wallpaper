@@ -1,0 +1,10 @@
+{
+  "name": "YOYO 鼻尖蹦蹦",
+  "short_name": "YOYO壁纸",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#f9d3dc",
+  "theme_color": "#f9d3dc",
+  "orientation": "portrait",
+  "icons": [{"src":"icon.png","sizes":"512x512","type":"image/png"}]
+}
